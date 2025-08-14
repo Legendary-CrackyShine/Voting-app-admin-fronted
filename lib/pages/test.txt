@@ -1,0 +1,169 @@
+import 'package:flutter/material.dart';
+
+class InOutRecordsPage extends StatelessWidget {
+  const InOutRecordsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Map<String, String>> data = List.generate(10, (index) {
+      return {
+        "name": "Software Analysis....",
+        "rollNo": "Computer Science",
+        "year": "John Doe",
+        "entryTime": "198.168.26",
+        "exitTime": "54",
+        "remark": "20",
+      };
+    });
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: Column(
+            children: [
+              // Title & Buttons
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    "In/Out Records",
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  Row(
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () {},
+                        icon: const Icon(Icons.filter_list, size: 18),
+                        label: const Text("Filter"),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: Colors.blue,
+                          side: const BorderSide(color: Colors.blue),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          textStyle: const TextStyle(fontSize: 14),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        onPressed: () {},
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text("Create"),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          textStyle: const TextStyle(fontSize: 14),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Header Row
+              Container(
+                color: Colors.grey.shade200,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: const [
+                    _HeaderCell("Name"),
+                    _HeaderCell("Roll No"),
+                    _HeaderCell("Year"),
+                    _HeaderCell("Entry Time"),
+                    _HeaderCell("Exit Time"),
+                    _HeaderCell("Remark"),
+                    _HeaderCell("Action"),
+                  ],
+                ),
+              ),
+
+              // Data Rows
+              Expanded(
+                child: ListView.builder(
+                  itemCount: data.length,
+                  itemBuilder: (context, index) {
+                    final item = data[index];
+                    return Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: Colors.grey.shade300),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          _DataCell(item["name"]!),
+                          _DataCell(item["rollNo"]!),
+                          _DataCell(item["year"]!),
+                          _DataCell(item["entryTime"]!),
+                          _DataCell(item["exitTime"]!),
+                          _DataCell(item["remark"]!),
+                          Expanded(
+                            flex: 1,
+                            child: ElevatedButton.icon(
+                              onPressed: () {},
+                              icon: const Icon(Icons.edit, size: 16),
+                              label: const Text("Add Remark"),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: Colors.blue,
+                                side: const BorderSide(color: Colors.blue),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 6,
+                                ),
+                                textStyle: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              // Pagination
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.chevron_left),
+                    for (var i = 1; i <= 9; i++)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: i == 1
+                                ? Colors.grey.shade300
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            i.toString(),
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
+                      ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
