@@ -17,7 +17,7 @@ class Trianglepainter extends CustomPainter {
       0, // x: left
       0, // y: top
       mSize.width / 6, // width
-      mSize.height, // height
+      mSize.height * 2, // height
     );
 
     // Draw the rectangle
