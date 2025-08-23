@@ -1,6 +1,10 @@
 import 'package:animate_do/animate_do.dart';
 import 'package:animated_text_kit/animated_text_kit.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:voting_admin/providers/UserProvider.dart';
+import 'package:voting_admin/utils/Vary.dart';
 
 class FlashPage extends StatefulWidget {
   const FlashPage({super.key});
@@ -10,6 +14,30 @@ class FlashPage extends StatefulWidget {
 }
 
 class _FlashPageState extends State<FlashPage> {
+  Future<void> _loadData() async {
+    await Future.delayed(Duration(seconds: 5));
+    var vary = new Vary();
+    var token = await vary.getToken();
+    if (token == null) {
+      context.go("/login");
+    }
+
+    // Token exists → check validity
+    bool isValid = await context.read<Userprovider>().checkToken();
+
+    if (isValid) {
+      context.go("/home");
+    } else {
+      context.go("/login");
+    }
+  }
+
+  @override
+  void initState() {
+    _loadData();
+    super.initState();
+  }
+
   final colorizeColors = [
     Colors.purple,
     Colors.blue,

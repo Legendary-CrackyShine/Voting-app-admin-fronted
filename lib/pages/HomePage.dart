@@ -1,11 +1,18 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_datetime_picker_plus/flutter_datetime_picker_plus.dart'
     as picker;
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import 'package:voting_admin/helpers/ConnectionErrorWidget.dart';
 import 'package:voting_admin/helpers/Sidebar.dart';
 import 'package:voting_admin/helpers/TrianglePainter.dart';
+import 'package:voting_admin/providers/EventProvider.dart';
+import 'package:voting_admin/providers/UserProvider.dart';
+import 'package:voting_admin/utils/Component.dart';
 import 'package:voting_admin/utils/Consts.dart';
 
 class HomePage extends StatefulWidget {
@@ -18,31 +25,52 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   var _formKey = GlobalKey<FormState>();
 
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<Eventprovider>().getAllLevel();
+      context.read<Eventprovider>().getEvent();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     var mSize = MediaQuery.of(context).size;
+    Eventprovider eventprovider = Provider.of<Eventprovider>(context);
     return Scaffold(
       backgroundColor: Color(0xffb3f0ff),
       body: SafeArea(
         child: SingleChildScrollView(
-          child: Stack(
-            children: [
-              CustomPaint(painter: Trianglepainter(mSize)),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Sidebar.makeSidebar(context, mSize),
-                  _makeRightContent(mSize),
-                ],
-              ),
-            ],
-          ),
+          child: eventprovider.connErr
+              ? (eventprovider.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : ConnectionErrorWidget(
+                        errorMessage:
+                            "Connection error! Please check your internet",
+                        onRetry: () async {
+                          await eventprovider.retryAll();
+                        },
+                      ))
+              : eventprovider.isLoading
+              ? Component.showLoading()
+              : Stack(
+                  children: [
+                    CustomPaint(painter: Trianglepainter(mSize)),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Sidebar.makeSidebar(context, mSize, 0),
+                        _makeRightContent(mSize, eventprovider),
+                      ],
+                    ),
+                  ],
+                ),
         ),
       ),
     );
   }
 
-  _makeRightContent(mSize) {
+  _makeRightContent(mSize, eventprovider) {
     return Padding(
       padding: const EdgeInsets.only(left: 80),
       child: Row(
@@ -54,7 +82,7 @@ class _HomePageState extends State<HomePage> {
               children: [
                 _makeEventNav(mSize),
                 SizedBox(height: 10),
-                _makeEventCard(),
+                _makeEventCard(eventprovider),
               ],
             ),
           ),
@@ -64,9 +92,9 @@ class _HomePageState extends State<HomePage> {
               mainAxisAlignment: MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _makeLevelNav(mSize),
+                _makeLevelNav(mSize, eventprovider),
                 SizedBox(height: 10),
-                _makeLevelCard(),
+                _makeLevelCard(eventprovider),
               ],
             ),
           ),
@@ -91,32 +119,13 @@ class _HomePageState extends State<HomePage> {
                 fontFamily: "Title",
               ),
             ),
-            ElevatedButton.icon(
-              onPressed: () {
-                _makeCreateForm(context);
-              },
-              icon: const Icon(Icons.add, size: 20),
-              label: const Text("Create"),
-              style: ElevatedButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8.0),
-                ),
-                backgroundColor: Colors.blue,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 18,
-                ),
-                textStyle: const TextStyle(fontSize: 16),
-              ),
-            ),
           ],
         ),
       ),
     );
   } // Header cell widget
 
-  _makeLevelNav(mSize) {
+  _makeLevelNav(mSize, eventprovider) {
     return Padding(
       padding: const EdgeInsets.only(left: 5, top: 30),
       child: Container(
@@ -134,7 +143,7 @@ class _HomePageState extends State<HomePage> {
             ),
             ElevatedButton.icon(
               onPressed: () {
-                _makeCreateLevelForm(context);
+                _makeCreateLevelForm(context, eventprovider);
               },
               icon: const Icon(Icons.add, size: 20),
               label: const Text("Create"),
@@ -157,7 +166,11 @@ class _HomePageState extends State<HomePage> {
     );
   } // Header cell widget
 
-  _makeEventCard() {
+  _makeEventCard(eventprovider) {
+    DateFormat formatter = DateFormat("yyyy-MM-dd hh:mm:ss a");
+
+    String formattedStart = formatter.format(eventprovider.event.start_at);
+    String formattedEnd = formatter.format(eventprovider.event.end_at);
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       elevation: 4,
@@ -233,7 +246,7 @@ class _HomePageState extends State<HomePage> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          "0.7",
+                          eventprovider.event.board_weight.toString(),
                           style: const TextStyle(
                             fontSize: 16,
                             color: Colors.black,
@@ -254,7 +267,7 @@ class _HomePageState extends State<HomePage> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          "0.3",
+                          eventprovider.event.user_weight.toString(),
                           style: const TextStyle(
                             fontSize: 16,
                             color: Colors.black,
@@ -275,9 +288,9 @@ class _HomePageState extends State<HomePage> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          "04-09-2025 09:00 AM",
+                          formattedStart,
                           style: const TextStyle(
-                            fontSize: 16,
+                            fontSize: 14,
                             color: Colors.black,
                             fontWeight: FontWeight.bold,
                           ),
@@ -296,9 +309,9 @@ class _HomePageState extends State<HomePage> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          "04-09-2025 03:00 PM",
+                          formattedEnd,
                           style: const TextStyle(
-                            fontSize: 16,
+                            fontSize: 14,
                             color: Colors.black,
                             fontWeight: FontWeight.bold,
                           ),
@@ -315,28 +328,11 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   TextButton(
                     onPressed: () {
-                      _makeEditForm(context);
+                      _makeEditForm(context, eventprovider);
                     },
                     child: Text("Edit", style: TextStyle(color: Colors.black)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.orangeAccent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 100),
-
-                  TextButton(
-                    onPressed: () {
-                      _showDeleteDialog(context);
-                    },
-                    child: Text(
-                      "Delete",
-                      style: TextStyle(color: Colors.white),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red.shade600,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -351,248 +347,117 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  _makeLevelCard() {
+  _makeLevelCard(eventprovider) {
     return Container(
       width: 400,
       child: ListView(
         shrinkWrap: true,
         physics: NeverScrollableScrollPhysics(),
-        children: List.generate(
-          5, // generate 5 ExpansionTiles
-          (tileIndex) => ExpansionTile(
-            title: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          ...eventprovider.levels.asMap().entries.map((entry) {
+            final level = entry.value;
+            return ExpansionTile(
+              title: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    level.name,
+                    style: TextStyle(
+                      fontFamily: "Title",
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: () async {
+                          await eventprovider.getBoardUser(level.id);
+                          _addUserForm(context, level.id, eventprovider);
+                        },
+                        icon: Icon(Icons.add, color: Colors.green),
+                      ),
+                      IconButton(
+                        onPressed: () {
+                          _makeEditLevelForm(
+                            context,
+                            eventprovider,
+                            level.id,
+                            level.name,
+                          );
+                        },
+                        icon: Icon(Icons.edit, color: Colors.blue),
+                      ),
+                      IconButton(
+                        onPressed: () {
+                          _showLvlDeleteDialog(
+                            context,
+                            level.id,
+                            eventprovider,
+                          );
+                        },
+                        icon: Icon(Icons.delete, color: Colors.red),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
               children: [
-                Text(
-                  "JrCS ${tileIndex + 1}",
-                  style: TextStyle(
-                    fontFamily: "Title",
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
+                ...(level.users ?? []).map(
+                  (user) => Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: _buildUser(
+                      user.name,
+                      user.email,
+                      user.id,
+                      level.id,
+                      eventprovider,
+                    ), // pass board.name or other fields you need
                   ),
                 ),
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: () {
-                        _addUserForm(context);
-                      },
-                      icon: Icon(Icons.add, color: Colors.green),
-                    ),
-                    IconButton(
-                      onPressed: () {
-                        _makeEditLevelForm(context);
-                      },
-                      icon: Icon(Icons.edit, color: Colors.blue),
-                    ),
-                    IconButton(
-                      onPressed: () {
-                        _showDeleteDialog(context);
-                      },
-                      icon: Icon(Icons.delete, color: Colors.red),
-                    ),
-                  ],
-                ),
               ],
-            ),
-            children: List.generate(
-              3,
-              (index) => Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: _buildUser(),
-              ),
-            ),
-          ),
-        ),
+            );
+          }).toList(), // 👈 convert map() result into a list
+        ],
       ),
     );
   }
 
-  _buildUser() {
+  _buildUser(name, email, id, lvlId, eventprovider) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text("Shine Wai Oo"),
-        Text("shinewai23435@gmail.com"),
+        Text(name),
+        Text(email),
         IconButton(
-          onPressed: () {},
+          onPressed: () async {
+            final json = jsonEncode({"lvlId": lvlId, "userId": id});
+            bool success = await eventprovider.removeUsersFromEvent(json);
+            if (success) {
+              Component.successToast(context, eventprovider.msg);
+            } else {
+              Component.errorToast(context, eventprovider.error);
+            }
+          },
           icon: Icon(Icons.remove, color: Colors.red),
         ),
       ],
     );
   }
 
-  void _makeCreateForm(BuildContext context) {
+  void _makeEditForm(BuildContext context, eventprovider) {
     var _boardWeightController = TextEditingController();
     var _userWeightController = TextEditingController();
     DateTime? _startTime;
     DateTime? _endTime;
 
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      builder: (context) {
-        return StatefulBuilder(
-          // 👈 Needed to update time values inside dialog
-          builder: (context, setState) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              title: const Text("Create Event"),
-              content: SizedBox(
-                width: 300,
-                child: Form(
-                  key: _formKey,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        TextFormField(
-                          controller: _boardWeightController,
-                          keyboardType: TextInputType.number,
-                          maxLength: 4,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          decoration: InputDecoration(
-                            label: const Text("Board Weight"),
-                            hintText: "0.xx",
-                            labelStyle: TextStyle(
-                              color: NORMAL_COLOR,
-                              fontSize: 14.0,
-                            ),
-                            enabledBorder: _getBorder(),
-                            focusedBorder: _getFocusBorder(),
-                            errorBorder: _getErrBorder(),
-                            focusedErrorBorder: _getFocusErrFBorder(),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        TextFormField(
-                          controller: _userWeightController,
-                          keyboardType: TextInputType.number,
-                          maxLength: 4,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          decoration: InputDecoration(
-                            label: const Text("User Board"),
-                            hintText: "0.xx",
-                            labelStyle: TextStyle(
-                              color: NORMAL_COLOR,
-                              fontSize: 14.0,
-                            ),
-                            enabledBorder: _getBorder(),
-                            focusedBorder: _getFocusBorder(),
-                            errorBorder: _getErrBorder(),
-                            focusedErrorBorder: _getFocusErrFBorder(),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Start Time Picker
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text("Start Time"),
-                          subtitle: Text(
-                            _startTime != null
-                                ? _startTime.toString()
-                                : "Select start time",
-                            style: TextStyle(color: Colors.grey[600]),
-                          ),
-                          trailing: Icon(Icons.access_time, color: Colors.blue),
-                          onTap: () {
-                            picker.DatePicker.showDateTimePicker(
-                              context,
-                              showTitleActions: true,
-                              onConfirm: (date) {
-                                setState(() {
-                                  _startTime = date;
-                                });
-                              },
-                              currentTime: DateTime.now(),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 10),
-
-                        // End Time Picker
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text("End Time"),
-                          subtitle: Text(
-                            _endTime != null
-                                ? _endTime.toString()
-                                : "Select end time",
-                            style: TextStyle(color: Colors.grey[600]),
-                          ),
-                          trailing: Icon(Icons.access_time, color: Colors.blue),
-                          onTap: () {
-                            picker.DatePicker.showDateTimePicker(
-                              context,
-                              showTitleActions: true,
-                              onConfirm: (date) {
-                                setState(() {
-                                  _endTime = date;
-                                });
-                              },
-                              currentTime: DateTime.now(),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: const Text(
-                    "Cancel",
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    print("Board: ${_boardWeightController.text}");
-                    print("User: ${_userWeightController.text}");
-                    print("Start Time: $_startTime");
-                    print("End Time: $_endTime");
-                    Navigator.of(context).pop();
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: const Text(
-                    "Save",
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void _makeEditForm(BuildContext context) {
-    var _boardWeightController = TextEditingController();
-    var _userWeightController = TextEditingController();
-    DateTime? _startTime;
-    DateTime? _endTime;
-
+    _boardWeightController.text = eventprovider.event.board_weight.toString();
+    _userWeightController.text = eventprovider.event.user_weight.toString();
+    _startTime = eventprovider.event.start_at;
+    _endTime = eventprovider.event.end_at;
     showDialog(
       context: context,
       barrierDismissible: true,
@@ -616,11 +481,10 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         TextFormField(
                           controller: _boardWeightController,
-                          keyboardType: TextInputType.number,
+                          keyboardType: TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           maxLength: 4,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
                           decoration: InputDecoration(
                             label: const Text("Board Weight"),
                             hintText: "0.xx",
@@ -637,11 +501,10 @@ class _HomePageState extends State<HomePage> {
                         const SizedBox(height: 10),
                         TextFormField(
                           controller: _userWeightController,
-                          keyboardType: TextInputType.number,
+                          keyboardType: TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           maxLength: 4,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
                           decoration: InputDecoration(
                             label: const Text("User Board"),
                             hintText: "0.xx",
@@ -723,12 +586,21 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 ElevatedButton(
-                  onPressed: () {
-                    print("Board: ${_boardWeightController.text}");
-                    print("User: ${_userWeightController.text}");
-                    print("Start Time: $_startTime");
-                    print("End Time: $_endTime");
-                    Navigator.of(context).pop();
+                  onPressed: () async {
+                    final json = jsonEncode({
+                      "board_weight": _boardWeightController.text,
+                      "user_weight": _userWeightController.text,
+                      "start_at": _startTime.toString(),
+                      "end_at": _endTime.toString(),
+                    });
+                    bool success = await eventprovider.editEvent(json);
+                    if (success) {
+                      Component.successToast(context, eventprovider.msg);
+                      Navigator.of(context).pop();
+                    } else {
+                      Component.errorToast(context, eventprovider.error);
+                      Navigator.of(context).pop();
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
@@ -749,7 +621,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _makeCreateLevelForm(BuildContext context) {
+  void _makeCreateLevelForm(BuildContext context, eventprovider) {
     var _nameController = TextEditingController();
     showDialog(
       context: context,
@@ -802,7 +674,17 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () async {
+                    var json = jsonEncode({"name": _nameController.text});
+                    bool success = await eventprovider.createLevel(json);
+                    if (success) {
+                      Component.successToast(context, eventprovider.msg);
+                      Navigator.of(context).pop();
+                    } else {
+                      Component.errorToast(context, eventprovider.error);
+                      Navigator.of(context).pop();
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     shape: RoundedRectangleBorder(
@@ -822,9 +704,8 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _addUserForm(BuildContext context) {
-    final List<String> options = ["Beginner", "Intermediate", "Advanced"];
-    final Set<String> selectedOptions = {}; // stores selected items
+  void _addUserForm(BuildContext context, lvlId, eventprovider) {
+    final Set<String> selectedUserIds = {}; // stores selected items
 
     showDialog(
       context: context,
@@ -847,17 +728,17 @@ class _HomePageState extends State<HomePage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         /// Multiple Checkboxes
-                        ...options.map((option) {
+                        ...eventprovider.users.map((user) {
                           return CheckboxListTile(
-                            title: Text(option),
-                            value: selectedOptions.contains(option),
+                            title: Text(user.name), // show name
+                            value: selectedUserIds.contains(user.id),
                             controlAffinity: ListTileControlAffinity.leading,
                             onChanged: (value) {
                               setState(() {
                                 if (value == true) {
-                                  selectedOptions.add(option);
+                                  selectedUserIds.add(user.id); // save id
                                 } else {
-                                  selectedOptions.remove(option);
+                                  selectedUserIds.remove(user.id);
                                 }
                               });
                             },
@@ -879,7 +760,20 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () async {
+                    final json = jsonEncode({
+                      "lvlId": lvlId,
+                      "userIds": selectedUserIds.toList(), // List<String>
+                    });
+                    bool success = await eventprovider.addUsersToEvent(json);
+                    if (success) {
+                      Component.successToast(context, eventprovider.msg);
+                      Navigator.of(context).pop();
+                    } else {
+                      Component.errorToast(context, eventprovider.error);
+                      Navigator.of(context).pop();
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     shape: RoundedRectangleBorder(
@@ -899,8 +793,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _makeEditLevelForm(BuildContext context) {
+  void _makeEditLevelForm(BuildContext context, eventprovider, id, name) {
     var _nameController = TextEditingController();
+    _nameController.text = name;
     showDialog(
       context: context,
       barrierDismissible: true,
@@ -952,7 +847,17 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () async {
+                    final json = jsonEncode({"name": _nameController.text});
+                    bool success = await eventprovider.editLevel(id, json);
+                    if (success) {
+                      Component.successToast(context, eventprovider.msg);
+                      Navigator.of(context).pop();
+                    } else {
+                      Component.errorToast(context, eventprovider.error);
+                      Navigator.of(context).pop();
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     shape: RoundedRectangleBorder(
@@ -972,7 +877,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _showDeleteDialog(BuildContext context) {
+  void _showLvlDeleteDialog(BuildContext context, id, eventprovider) {
     showDialog(
       context: context,
       barrierDismissible: true, // tap outside to dismiss
@@ -1000,9 +905,15 @@ class _HomePageState extends State<HomePage> {
               child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
             ),
             ElevatedButton(
-              onPressed: () {
-                // handle logout logic here
-                Navigator.of(context).pop();
+              onPressed: () async {
+                bool success = await eventprovider.dropLevel(id);
+                if (success) {
+                  Component.successToast(context, eventprovider.msg);
+                  Navigator.of(context).pop();
+                } else {
+                  Component.errorToast(context, eventprovider.error);
+                  Navigator.of(context).pop();
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,

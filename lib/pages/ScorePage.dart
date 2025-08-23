@@ -23,7 +23,7 @@ class _ScorePageState extends State<ScorePage> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Sidebar.makeSidebar(context, mSize),
+                  Sidebar.makeSidebar(context, mSize, 3),
                   _makeRightContent(mSize),
                 ],
               ),
@@ -66,7 +66,7 @@ class _ScorePageState extends State<ScorePage> {
             ),
             ElevatedButton.icon(
               onPressed: () {},
-              icon: const Icon(Icons.refresh, size: 20),
+              icon: const Icon(Icons.loop, size: 20),
               label: const Text("Refresh"),
               style: ElevatedButton.styleFrom(
                 shape: RoundedRectangleBorder(

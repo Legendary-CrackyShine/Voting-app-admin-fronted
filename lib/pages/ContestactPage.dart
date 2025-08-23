@@ -1,11 +1,22 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:carousel_slider/carousel_options.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import 'package:voting_admin/helpers/ConnectionErrorWidget.dart';
 import 'package:voting_admin/helpers/Sidebar.dart';
 import 'package:voting_admin/helpers/TrianglePainter.dart';
+import 'package:voting_admin/models/Contestant.dart';
+import 'package:voting_admin/providers/ContestantProvider.dart';
+import 'package:voting_admin/providers/EventProvider.dart';
+import 'package:voting_admin/utils/Component.dart';
 import 'package:voting_admin/utils/Consts.dart';
+import 'package:voting_admin/utils/Vary.dart';
 
 class ContestactPage extends StatefulWidget {
   const ContestactPage({super.key});
@@ -16,17 +27,8 @@ class ContestactPage extends StatefulWidget {
 
 class _ContestactPageState extends State<ContestactPage> {
   var _formKey = GlobalKey<FormState>();
-
-  String? errorText;
-  var images = ["battle.jpg", "naruto.jpg", "call.jpg", "Joker.jpg"];
-
-  String para1 =
-      """မြန်မာစာစတင်ဖြစ်ပေါ်လာခြင်းသည် မြန်မာသည် ပျူနှင့်မွန်စာရေးနည်းကို စံတင်ပြီး (၁၂)ရာစုတွင် မြန်မာဘာသာ ပေါ်ထွန်းလာခဲ့ခြင်းဖြစ်သည်။ မြန်မာနိုင်ငံ စတင်တည်ထောင်စဉ်ကာလ အနော်ရထာမင်း၏ လက်ထက်တွင် သက္ကတဘာသာစာဖြင့် ရေးသောအုတ်ခွက်စာများ၊ ပါဠိစာများဖြင့်ရေးသော အုတ်ခွက်စာများကို အထောက်အထားပြုကာ မြန်မာ့တို့သည် မူလက ပါဠိနှင့် သက္ကတဘာသာတို့ကို ရင်းနှီးခဲ့ကြောင်း သိရသည်။ သက္ကတဘာသာသည် မဟာယာန ဗုဒ္ဓဘာသာနှင့် ဆက်နွယ်ပြီး ပါဠိဘာသာသည် ထေရဝါဒဗုဒ္ဓဘာသာနှင့် နှီးနွယ်ကြောင်းသိရသည်။""";
-  String para2 =
-      """မြန်မာတို့သည် တိုင်းခြားဘာသာဖြစ်သော ပါဠိစာကိုဗုဒ္ဓဘာသာစာပေအဖြစ် လက်ခံလာချိန်တွင် မြန်မာတိုင်းရင်းသားများ၏ စာပေဖြစ်သော ပျူစာ၊ မွန်စာတို့သည် ရှင်သန်နှင့် နေပြီးဖြစ်ကြောင်း သိရသည်။ မြန်မာစာပေါ်ပေါက်လာသော အခါတွင် မြန်မာတို့သည် မြန်မာစာနှင့်အတူ တိုင်းရင်း ပျူ၊ မွန်စာပေတို့ကိုလည်း ဆက်လက်ပြုစုလာခဲ့ကြပြီး ခရစ်နှစ်(၁၁၁၃)ခုနှစ် တွင် ရာဇကုမာရ်မင်းသား ရေးထိုးသော မြစေတီ ကျောက်စာတွင် ပျူ၊ မွန်၊ မြန်မာဘာသာ တို့ကို ပါဠိစာပေနှင့် အတူ ယှဉ်တွဲ တွေ့ရှိရသည်။ ပါဠိစာပေမှ မြန်မာစာပေသို့ အပြန်အလှန် ဘာသာပြန် အရေးအသားနှင့် ပါဠိဘာသာပြန်ရေးသည့် အရေးအသားများ ထွန်းကားလာခဲ့ပြီး (၁၁)ရာစု အနော်ရထာမင်း လက်ထက်တွင် ထေရဝါဒဗုဒ္ဓသာသနာနှင့် အတူ ပိဋိကတ်စာပေများ ပုဂံသို့ရောက်ရှိလာပြီးနောက်တွင် (၁၁) ရာစု နှောင်းပိုင်းတွင် မြန်မာစာ စတင် ပေါ်ပေါက် ထွန်းကားခဲ့ကြောင်း သမိုင်းအထောက်အထားများက ပြဆိုထားသည်။""";
-  String para3 =
-      """မြန်မာစာ ပေါ်ပေါက်လာပုံကို ပုဂံခေတ် ကျန်စစ်သားမင်း နတ်ရွာစံပြီး ခရစ်နှစ် (၁၁၁၃) ခန့်တွင် ရေးထိုးသော ရာဇကုမာရ်ကျောက်စာသည် သက္ကရာဇ် အခိုင်အမာ ပါသော အစောဆုံး မြန်မာစာ ဖြစ်ကြောင်းသိရသည်။ မြန်မာစာစတင် ဖော်ပြရာတွင် ဗုဒ္ဓစာပေများကို ကျောက်စာ၊ မှင်စာများဖြင့် ဇာတ်နိပါတ်၊ ပန်းချီ၊ ပန်းပု များနှင့် အတူ မှင်ဖြင့် ဖော်ပြကြပြီး ကျောက်စာများ ၊ မှင်စာများ စတင် ပေါ်ပေါက်လာခဲ့ရကြောင်း သိရသည်။ နောက်ပိုင်းတွင် ဗုဒ္ဓစာပေ အကြောင်းအရာများကို စကားပြေဖြင့်လည်းကောင်း ကဗျာများဖြင့်လည်းကောင်း ဖွဲ့နွဲလာကြပြီး ဗုဒ္ဓစာပေကို အခြေခံကာ မြန်မာစာပေ အရေးအဖွဲ့ အမျိုးမျိုး ပေါ်ထွန်းလာရကြောင်းသိရသည်။ ပါဠိ၊ ပျူ၊ မွန်၊ မြန်မာ ဟူသော ဘာသာစကားတို့မှ စကားလုံးများကို မွေးစား သုံးနှုန်းခြင်း၊ ဘာသာပြန်သုံးနှုန်းခြင်းတို့ဖြင့် မြန်မာစကား နှင့် စာပေ ဖွံ့ဖြိုးကြွယ်ဝ လာခဲ့ သည်ဟု ဆိုကြသည်။ ပင်းယခေတ် (၁၃၀၉ ခုနှစ် ခန့် မှ ၁၃၆၀) နှင့် အင်းဝခေတ် (၁၃၆၄ မှ ၁၄၈၆) တစ်လျောက်လုံးတွင် မြန်မာတို့သည် ဗုဒ္ဓစာပေအမွေအနှစ်များကို ပါဠိဘာသာမှ တစ်ဆင့် ဘာသာပြန်ပြုစုလာခဲ့ကြပြီး မြန်မာစာပေအနေနှင့် အရေးအသား အသုံးအနှုန်းများ ခိုင်မြဲစွာ အမြစ်တွယ် ထွန်းကားနေပြီ ဖြစ်သည်။""";
-
+  late File file;
+  bool isFile = false;
   var colors = [
     [Colors.blue.shade700, Color(0xFFD7E1FF), Color(0xFF7C95FF)], // 1
     [Color(0xFF009985), Color(0xFF84FFFF), Color(0xFF26A69A)], // 2
@@ -59,72 +61,93 @@ class _ContestactPageState extends State<ContestactPage> {
     ["JrCS-08", "Online Leaning System", "Shadow Coder"],
     ["JrCS-08", "Online Leaning System", "Shadow Coder"],
   ];
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<Eventprovider>().getAllLevel();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    Eventprovider eventprovider = Provider.of<Eventprovider>(context);
+    Contestantprovider contprovider = Provider.of<Contestantprovider>(context);
     var mSize = MediaQuery.of(context).size;
     return Scaffold(
       backgroundColor: Color(0xffb3ffe6),
       body: SafeArea(
         child: SingleChildScrollView(
-          child: Stack(
-            children: [
-              CustomPaint(painter: Trianglepainter(mSize)),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          child: contprovider.connErr || eventprovider.connErr
+              ? (contprovider.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : ConnectionErrorWidget(
+                        errorMessage:
+                            "Connection error! Please check your internet",
+                        onRetry: () async {
+                          // single, reliable entry-point
+                          await eventprovider.retryAll();
+                        },
+                      ))
+              : contprovider.isLoading
+              ? Component.showLoading()
+              : Stack(
+                  children: [
+                    CustomPaint(painter: Trianglepainter(mSize)),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
 
-                children: [
-                  Sidebar.makeSidebar(context, mSize),
-                  _makeRightContent(mSize),
-                ],
-              ),
-            ],
-          ),
+                      children: [
+                        Sidebar.makeSidebar(context, mSize, 1),
+                        _makeRightContent(mSize, eventprovider, contprovider),
+                      ],
+                    ),
+                  ],
+                ),
         ),
       ),
     );
   }
 
-  _makeRightContent(mSize) {
+  _makeRightContent(mSize, eventprovider, contprovider) {
     return SizedBox(
       width: (mSize.width / 4) * 3.27,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _makeNav(mSize),
-          SizedBox(height: 10),
-          _makeContGrid(),
-          SizedBox(height: 10),
-          _makeContGrid(),
-          SizedBox(height: 10),
-          _makeContGrid(),
-          SizedBox(height: 10),
-          _makeContGrid(),
+          _makeNav(mSize, eventprovider),
+          ...eventprovider.levels.asMap().entries.map((entry) {
+            final level = entry.value;
+            return _makeContGrid(level.contestant, contprovider, eventprovider);
+          }),
         ],
       ),
     );
   }
 
-  _makeContGrid() {
+  _makeContGrid(cont, contprovider, eventprovider) {
     return SizedBox(
       height: 180, // taller for better look
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: 5,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        itemCount: cont.length,
         separatorBuilder: (_, __) => const SizedBox(width: 16),
         itemBuilder: (context, index) {
+          final contestant = cont[index];
           return Container(
             width: 300,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(20)),
             child: _makeTeam(
-              teams[index][0],
-              teams[index][1],
-              teams[index][2],
-              colors[index][0],
-              colors[index][1],
-              colors[index][2],
+              contprovider,
+              contestant.id,
+              contestant.code,
+              contestant.title,
+              contestant.name,
+              colors[index % colors.length][0],
+              colors[index % colors.length][1],
+              colors[index % colors.length][2],
+              eventprovider,
             ),
           );
         },
@@ -132,7 +155,17 @@ class _ContestactPageState extends State<ContestactPage> {
     );
   }
 
-  _makeTeam(code, title, name, badgeColor, startColor, endColor) {
+  _makeTeam(
+    contprovider,
+    id,
+    code,
+    title,
+    name,
+    badgeColor,
+    startColor,
+    endColor,
+    eventprovider,
+  ) {
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       elevation: 4,
@@ -188,8 +221,9 @@ class _ContestactPageState extends State<ContestactPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 TextButton(
-                  onPressed: () {
-                    _makeDetailBox(context);
+                  onPressed: () async {
+                    await contprovider.getCont(id);
+                    _makeDetailBox(context, contprovider);
                   },
                   child: Text("Detail", style: TextStyle(color: Colors.white)),
                   style: ElevatedButton.styleFrom(
@@ -200,8 +234,9 @@ class _ContestactPageState extends State<ContestactPage> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () {
-                    _makeEditForm(context);
+                  onPressed: () async {
+                    await contprovider.getCont(id);
+                    _makeEditForm(context, contprovider, eventprovider);
                   },
                   child: Text("Edit", style: TextStyle(color: Colors.black)),
                   style: ElevatedButton.styleFrom(
@@ -213,7 +248,7 @@ class _ContestactPageState extends State<ContestactPage> {
                 ),
                 TextButton(
                   onPressed: () {
-                    _showDeleteDialog(context);
+                    _showDeleteDialog(context, id, contprovider, eventprovider);
                   },
                   child: Text("Delete", style: TextStyle(color: Colors.white)),
                   style: ElevatedButton.styleFrom(
@@ -232,7 +267,7 @@ class _ContestactPageState extends State<ContestactPage> {
     );
   }
 
-  _makeNav(mSize) {
+  _makeNav(mSize, eventprovider) {
     return Padding(
       padding: const EdgeInsets.only(left: 5, top: 20),
       child: Container(
@@ -250,7 +285,7 @@ class _ContestactPageState extends State<ContestactPage> {
             ),
             ElevatedButton.icon(
               onPressed: () {
-                _makeCreateForm(context);
+                _makeCreateForm(context, eventprovider);
               },
               icon: const Icon(Icons.add, size: 20),
               label: const Text("Create"),
@@ -281,7 +316,7 @@ class _ContestactPageState extends State<ContestactPage> {
             return Container(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.asset("assets/images/" + image),
+                child: Image.network(image),
               ),
             );
           },
@@ -319,7 +354,7 @@ class _ContestactPageState extends State<ContestactPage> {
     );
   }
 
-  _makeModalBody() {
+  _makeModalBody(contprovider) {
     return SingleChildScrollView(
       scrollDirection: Axis.vertical,
       child: Column(
@@ -333,13 +368,13 @@ class _ContestactPageState extends State<ContestactPage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      "TEAM-Alpha",
+                      contprovider.cont.name,
                       style: TextStyle(
                         fontFamily: 'ABeeZee',
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    _buildBadge("JrCS-01", Color(0xff33ff77)),
+                    _buildBadge(contprovider.cont.code, Color(0xff33ff77)),
                   ],
                 ),
               ],
@@ -364,7 +399,7 @@ class _ContestactPageState extends State<ContestactPage> {
                     padding: const EdgeInsets.only(left: 10),
                     child: SelectableText.rich(
                       TextSpan(
-                        text: "E-Commerce System",
+                        text: contprovider.cont.title,
                         style: TextStyle(
                           fontFamily: 'Title',
                           fontSize: 15,
@@ -401,12 +436,11 @@ class _ContestactPageState extends State<ContestactPage> {
                   ),
                 ),
                 SizedBox(height: 10),
-                _makeObjText(
-                  "မြန်မာတို့သည် တိုင်းခြားဘာသာဖြစ်သော ပါဠိစာကိုဗုဒ္ဓဘာသာ စာပေအဖြစ် လက်ခံလာစေရန်",
-                ),
-                _makeObjText(
-                  "မြန်မာနိုင်ငံ စတင်တည်ထောင်စဉ်ကာလ အနော်ရထာမင်း၏ လက်ထက်တွင် သက္ကတဘာသာစာဖြင့် ရေးသောအုတ်ခွက်စာများရေးသာစေရန်",
-                ),
+                ...contprovider.cont.objective.asMap().entries.map((entry) {
+                  final obj = entry.value;
+                  return _makeObjText(obj);
+                }),
+
                 SizedBox(height: 30),
               ],
             ),
@@ -430,7 +464,7 @@ class _ContestactPageState extends State<ContestactPage> {
                   ),
                 ),
                 SizedBox(height: 10),
-                _makePataText(para1),
+                _makePataText(contprovider.cont.desc),
               ],
             ),
           ),
@@ -462,14 +496,14 @@ class _ContestactPageState extends State<ContestactPage> {
     );
   }
 
-  void _makeCreateForm(BuildContext context) {
+  void _makeCreateForm(BuildContext context, eventprovider) {
     var _nameController = TextEditingController();
     var _codeController = TextEditingController();
     var _titleController = TextEditingController();
     var _objectiveController = TextEditingController();
     var _descController = TextEditingController();
     String? _selectedOption; // for dropdown value
-
+    var images;
     showDialog(
       context: context,
       barrierDismissible: true,
@@ -535,7 +569,6 @@ class _ContestactPageState extends State<ContestactPage> {
                         focusedErrorBorder: _getFocusErrFBorder(),
                       ),
                     ),
-
                     SizedBox(height: 10),
 
                     /// Dropdown (SelectBox)
@@ -552,19 +585,14 @@ class _ContestactPageState extends State<ContestactPage> {
                         errorBorder: _getErrBorder(),
                         focusedErrorBorder: _getFocusErrFBorder(),
                       ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: "beginner",
-                          child: Text("Beginner"),
-                        ),
-                        DropdownMenuItem(
-                          value: "intermediate",
-                          child: Text("Intermediate"),
-                        ),
-                        DropdownMenuItem(
-                          value: "advanced",
-                          child: Text("Advanced"),
-                        ),
+                      items: [
+                        ...eventprovider.levels.asMap().entries.map((entry) {
+                          final level = entry.value;
+                          return DropdownMenuItem(
+                            value: level.id.toString(),
+                            child: Text(level.name.toString()),
+                          );
+                        }),
                       ],
                       onChanged: (value) {
                         setState(() {
@@ -615,10 +643,10 @@ class _ContestactPageState extends State<ContestactPage> {
                     ElevatedButton.icon(
                       onPressed: () async {
                         ImagePicker picker = new ImagePicker();
-                        var images = await picker.pickMultiImage();
+                        images = await picker.pickMultiImage();
                       },
                       icon: const Icon(Icons.collections, size: 20),
-                      label: const Text("Add images"),
+                      label: Text("Add images"),
                       style: ElevatedButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8.0),
@@ -645,7 +673,47 @@ class _ContestactPageState extends State<ContestactPage> {
               child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
             ),
             ElevatedButton(
-              onPressed: () {},
+              onPressed: () async {
+                if (_selectedOption == null || _nameController.text.isEmpty) {
+                  Component.errorToast(
+                    context,
+                    "Please fill all required fields",
+                  );
+                  return;
+                }
+                Vary vary = new Vary();
+                var token = await vary.getToken();
+                final uri = Uri.parse("$API_URL/cont");
+                var request = await http.MultipartRequest("POST", uri);
+                request.fields["name"] = _nameController.text;
+                request.fields["code"] = _codeController.text;
+                request.fields["title"] = _titleController.text;
+                request.fields["objective"] = _objectiveController.text;
+                request.fields["desc"] = _descController.text;
+                request.fields["level"] = _selectedOption!;
+                if (images != null && images.isNotEmpty) {
+                  for (var img in images) {
+                    request.files.add(
+                      await http.MultipartFile.fromPath("files", img.path),
+                    );
+                  }
+                }
+                request.headers["authorization"] = "Bearer $token";
+                var response = await request.send();
+                var responded = await http.Response.fromStream(response);
+                var data = jsonDecode(responded.body);
+                if (data["con"]) {
+                  await eventprovider.getAllLevel();
+                  Component.successToast(
+                    context,
+                    "Contestant successfully created",
+                  );
+                  Navigator.of(context).pop();
+                } else {
+                  Component.errorToast(context, eventprovider.error);
+                  Navigator.of(context).pop();
+                }
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
                 shape: RoundedRectangleBorder(
@@ -660,13 +728,19 @@ class _ContestactPageState extends State<ContestactPage> {
     );
   }
 
-  void _makeEditForm(BuildContext context) {
+  void _makeEditForm(BuildContext context, contprovider, eventprovider) {
     var _nameController = TextEditingController();
     var _codeController = TextEditingController();
     var _titleController = TextEditingController();
     var _objectiveController = TextEditingController();
     var _descController = TextEditingController();
-    String? _selectedOption; // for dropdown value
+    _nameController.text = contprovider.cont.name;
+    _codeController.text = contprovider.cont.code;
+    _titleController.text = contprovider.cont.title;
+    String obj = contprovider.cont.objective.join(',');
+    _objectiveController.text = obj;
+    _descController.text = contprovider.cont.desc;
+    var images;
 
     showDialog(
       context: context,
@@ -733,45 +807,6 @@ class _ContestactPageState extends State<ContestactPage> {
                         focusedErrorBorder: _getFocusErrFBorder(),
                       ),
                     ),
-
-                    SizedBox(height: 10),
-
-                    /// Dropdown (SelectBox)
-                    DropdownButtonFormField<String>(
-                      value: _selectedOption,
-                      decoration: InputDecoration(
-                        label: const Text("Select Level"),
-                        labelStyle: TextStyle(
-                          color: NORMAL_COLOR,
-                          fontSize: 14.0,
-                        ),
-                        enabledBorder: _getBorder(),
-                        focusedBorder: _getFocusBorder(),
-                        errorBorder: _getErrBorder(),
-                        focusedErrorBorder: _getFocusErrFBorder(),
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: "beginner",
-                          child: Text("Beginner"),
-                        ),
-                        DropdownMenuItem(
-                          value: "intermediate",
-                          child: Text("Intermediate"),
-                        ),
-                        DropdownMenuItem(
-                          value: "advanced",
-                          child: Text("Advanced"),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedOption = value;
-                        });
-                      },
-                      validator: (value) =>
-                          value == null ? "Please select an option" : null,
-                    ),
                     SizedBox(height: 10),
                     TextFormField(
                       controller: _objectiveController,
@@ -813,10 +848,10 @@ class _ContestactPageState extends State<ContestactPage> {
                     ElevatedButton.icon(
                       onPressed: () async {
                         ImagePicker picker = new ImagePicker();
-                        var images = await picker.pickMultiImage();
+                        images = await picker.pickMultiImage();
                       },
                       icon: const Icon(Icons.collections, size: 20),
-                      label: const Text("Add images"),
+                      label: Text("Add images"),
                       style: ElevatedButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8.0),
@@ -843,7 +878,64 @@ class _ContestactPageState extends State<ContestactPage> {
               child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
             ),
             ElevatedButton(
-              onPressed: () {},
+              onPressed: () async {
+                if (images == null) {
+                  var json = jsonEncode({
+                    "id": contprovider.cont.id,
+                    "name": _nameController.text,
+                    "code": _codeController.text,
+                    "title": _titleController.text,
+                    "objective": _objectiveController.text,
+                    "desc": _descController.text,
+                  });
+                  bool success = await contprovider.update(json);
+                  if (success) {
+                    await eventprovider.getAllLevel();
+                    Component.successToast(
+                      context,
+                      "Contestant successfully updated",
+                    );
+                    Navigator.of(context).pop();
+                  } else {
+                    Component.errorToast(context, "Contestant edition fail");
+                    Navigator.of(context).pop();
+                  }
+                } else {
+                  Vary vary = new Vary();
+                  var token = await vary.getToken();
+                  final uri = Uri.parse("$API_URL/cont");
+                  var request = await http.MultipartRequest("PATCH", uri);
+                  request.fields["id"] = contprovider.cont.id;
+                  request.fields["name"] = _nameController.text;
+                  request.fields["code"] = _codeController.text;
+                  request.fields["title"] = _titleController.text;
+                  request.fields["objective"] = _objectiveController.text;
+                  request.fields["desc"] = _descController.text;
+                  if (images != null && images.isNotEmpty) {
+                    for (var img in images) {
+                      request.files.add(
+                        await http.MultipartFile.fromPath("files", img.path),
+                      );
+                    }
+                  }
+                  request.headers["authorization"] = "Bearer $token";
+                  var response = await request.send();
+                  var responded = await http.Response.fromStream(response);
+                  var data = jsonDecode(responded.body);
+                  if (data["con"]) {
+                    await eventprovider.getAllLevel();
+                    Component.successToast(
+                      context,
+                      "Contestant successfully updated",
+                    );
+                    Navigator.of(context).pop();
+                  } else {
+                    Component.errorToast(context, "Contestant edition fail");
+                    Navigator.of(context).pop();
+                  }
+                }
+              },
+
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
                 shape: RoundedRectangleBorder(
@@ -861,7 +953,7 @@ class _ContestactPageState extends State<ContestactPage> {
     );
   }
 
-  void _makeDetailBox(BuildContext context) {
+  void _makeDetailBox(BuildContext context, contprovider) {
     showDialog(
       context: context,
       barrierDismissible: true,
@@ -873,7 +965,12 @@ class _ContestactPageState extends State<ContestactPage> {
           content: SizedBox(
             width: 500,
             child: SingleChildScrollView(
-              child: Column(children: [_makeSlide(images), _makeModalBody()]),
+              child: Column(
+                children: [
+                  _makeSlide(contprovider.cont.images),
+                  _makeModalBody(contprovider),
+                ],
+              ),
             ),
           ),
         );
@@ -881,7 +978,12 @@ class _ContestactPageState extends State<ContestactPage> {
     );
   }
 
-  void _showDeleteDialog(BuildContext context) {
+  void _showDeleteDialog(
+    BuildContext context,
+    id,
+    contprovider,
+    eventprovider,
+  ) {
     showDialog(
       context: context,
       barrierDismissible: true, // tap outside to dismiss
@@ -909,9 +1011,16 @@ class _ContestactPageState extends State<ContestactPage> {
               child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
             ),
             ElevatedButton(
-              onPressed: () {
-                // handle logout logic here
-                Navigator.of(context).pop();
+              onPressed: () async {
+                bool success = await contprovider.drop(id);
+                if (success) {
+                  await eventprovider.getAllLevel();
+                  Component.successToast(context, "Contestant deleted");
+                  Navigator.of(context).pop();
+                } else {
+                  Component.errorToast(context, "Contestant deletion fail");
+                  Navigator.of(context).pop();
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:voting_admin/utils/Consts.dart';
+import 'package:voting_admin/utils/Vary.dart';
 
 class Sidebar {
-  static makeSidebar(BuildContext context, mSize) {
+  static makeSidebar(BuildContext context, mSize, active) {
     return Column(
       children: [
         Container(
@@ -78,9 +80,24 @@ class Sidebar {
                   ),
                 ),
                 SizedBox(height: 5),
-                _makeItem("Event & Level", true),
-                _makeItem("Contestant", false),
-                _makeItem("User", false),
+                _makeItem(
+                  context,
+                  "Event & Level",
+                  "/home",
+                  (active == 0) ? true : false,
+                ),
+                _makeItem(
+                  context,
+                  "Contestant",
+                  "/cont",
+                  (active == 1) ? true : false,
+                ),
+                _makeItem(
+                  context,
+                  "User",
+                  "/user",
+                  (active == 2) ? true : false,
+                ),
               ],
             ),
           ),
@@ -108,10 +125,30 @@ class Sidebar {
                   ),
                 ),
                 SizedBox(height: 5),
-                _makeItem("JrCS", false),
-                _makeItem("JrCT", false),
-                _makeItem("SrCS", false),
-                _makeItem("SrCT", false),
+                _makeItem(
+                  context,
+                  "JrCS",
+                  "/score",
+                  (active == 3) ? true : false,
+                ),
+                _makeItem(
+                  context,
+                  "JrCT",
+                  "/score",
+                  (active == 4) ? true : false,
+                ),
+                _makeItem(
+                  context,
+                  "SrCS",
+                  "/score",
+                  (active == 5) ? true : false,
+                ),
+                _makeItem(
+                  context,
+                  "SrCT",
+                  "/score",
+                  (active == 6) ? true : false,
+                ),
               ],
             ),
           ),
@@ -217,9 +254,10 @@ void _showLogoutDialog(BuildContext context) {
             child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
           ),
           ElevatedButton(
-            onPressed: () {
-              // handle logout logic here
-              Navigator.of(context).pop();
+            onPressed: () async {
+              var vary = new Vary();
+              await vary.delToken();
+              context.go('/login');
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
@@ -235,11 +273,13 @@ void _showLogoutDialog(BuildContext context) {
   );
 }
 
-_makeItem(title, isActive) {
+_makeItem(BuildContext context, title, link, isActive) {
   return MouseRegion(
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
-      onTap: () {},
+      onTap: () {
+        context.go(link);
+      },
       child: Container(
         width: 200,
         margin: const EdgeInsets.all(4),

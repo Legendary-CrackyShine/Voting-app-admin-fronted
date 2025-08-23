@@ -1,7 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:voting_admin/helpers/ConnectionErrorWidget.dart';
 import 'package:voting_admin/helpers/PaginationControl.dart';
 import 'package:voting_admin/helpers/Sidebar.dart';
 import 'package:voting_admin/helpers/TrianglePainter.dart';
+import 'package:voting_admin/providers/UserProvider.dart';
+import 'package:voting_admin/utils/Component.dart';
 import 'package:voting_admin/utils/Consts.dart';
 
 class UserPage extends StatefulWidget {
@@ -14,63 +20,80 @@ class UserPage extends StatefulWidget {
 class _UserPageState extends State<UserPage> {
   var _formKey = GlobalKey<FormState>();
 
-  int _currentPage = 1;
-  final int _totalPages = 10;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<Userprovider>().getPagiUser();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    Userprovider userprovider = Provider.of<Userprovider>(context);
     var mSize = MediaQuery.of(context).size;
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       body: SafeArea(
         child: SingleChildScrollView(
-          child: Stack(
-            children: [
-              CustomPaint(painter: Trianglepainter(mSize)),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Sidebar.makeSidebar(context, mSize),
-                  _makeRightContent(mSize),
-                ],
-              ),
-            ],
-          ),
+          child: userprovider.connErr
+              ? (userprovider.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : ConnectionErrorWidget(
+                        errorMessage:
+                            "Connection error! Please check your internet",
+                        onRetry: () async {
+                          // single, reliable entry-point
+                          await userprovider.retryAll();
+                        },
+                      ))
+              : userprovider.isLoading
+              ? Component.showLoading()
+              : Stack(
+                  children: [
+                    CustomPaint(painter: Trianglepainter(mSize)),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Sidebar.makeSidebar(context, mSize, 2),
+                        _makeRightContent(mSize, userprovider),
+                      ],
+                    ),
+                  ],
+                ),
         ),
       ),
     );
   }
 
-  _makeRightContent(mSize) {
+  _makeRightContent(mSize, userprovider) {
     return Padding(
       padding: const EdgeInsets.only(left: 80),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _makeNav(mSize),
+          _makeNav(mSize, userprovider),
           SizedBox(height: 10),
 
           // Header Row
-          _makeTable(mSize),
+          _makeTable(mSize, userprovider),
           SizedBox(height: 10),
 
           PaginationControls(
-            currentPage: _currentPage,
-            totalPages: _totalPages,
-            onPageChanged: _handlePageChange,
+            currentPage: context.watch<Userprovider>().currPage,
+            totalPages: context.watch<Userprovider>().totalPages,
+            onPageChanged: (page) {
+              context.read<Userprovider>().changeCurrPage(page);
+              context.read<Userprovider>().getPagiUser();
+            },
           ),
         ],
       ),
     );
   }
 
-  void _handlePageChange(int newPage) {
-    setState(() {
-      _currentPage = newPage;
-    });
-  }
-
-  _makeNav(mSize) {
+  _makeNav(mSize, userprovider) {
     return Padding(
       padding: const EdgeInsets.only(left: 5, top: 30),
       child: Container(
@@ -88,7 +111,7 @@ class _UserPageState extends State<UserPage> {
             ),
             ElevatedButton.icon(
               onPressed: () {
-                _makeCreateForm(context);
+                _makeCreateForm(context, userprovider);
               },
               icon: const Icon(Icons.add, size: 20),
               label: const Text("Create"),
@@ -111,7 +134,7 @@ class _UserPageState extends State<UserPage> {
     );
   } // Header cell widget
 
-  _makeTable(Size mSize) {
+  _makeTable(Size mSize, userprovider) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 50),
       child: ClipRRect(
@@ -138,111 +161,24 @@ class _UserPageState extends State<UserPage> {
             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
             children: [
               _buildHeaderRow(["No.", "Name", "Email", "Role", "Actions"]),
-              _buildDataRow([
-                "1",
-                "Chang'e",
-                "aasd@gmail.com",
-                "BOARD",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "2",
-                "Chou",
-                "asdfdasf@gmail.com",
-                "BOARD",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "3",
-                "Phasha",
-                "phasha@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "4",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "5",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "6",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "7",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "8",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "9",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "10",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "11",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "12",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "13",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "14",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
-              _buildDataRow([
-                "15",
-                "Franco",
-                "franco@gmail.com",
-                "NORMAL",
-                "edit/delete",
-              ]),
+              ...userprovider.users.asMap().entries.map((entry) {
+                final index = entry.key + 1;
+                final user = entry.value;
+                return _buildDataRow(
+                  [
+                    index.toString(),
+                    user.name,
+                    user.email,
+                    user.role,
+                    "edit/delete",
+                  ],
+                  user.name,
+                  user.email,
+                  user.role,
+                  user.id,
+                  userprovider,
+                );
+              }),
             ],
           ),
         ),
@@ -272,7 +208,14 @@ class _UserPageState extends State<UserPage> {
     );
   }
 
-  TableRow _buildDataRow(List<String> values) {
+  TableRow _buildDataRow(
+    List<String> values,
+    String name,
+    String email,
+    String role,
+    String id,
+    userprovider,
+  ) {
     return TableRow(
       decoration: const BoxDecoration(color: Color(0xffffffff)),
       children: values.asMap().entries.map((entry) {
@@ -288,14 +231,14 @@ class _UserPageState extends State<UserPage> {
               children: [
                 IconButton(
                   onPressed: () {
-                    _makeEditForm(context);
+                    _makeEditForm(context, name, email, role, id, userprovider);
                   },
                   icon: Icon(Icons.edit, size: 20, color: Colors.orange),
                 ),
                 SizedBox(width: 10),
                 IconButton(
                   onPressed: () {
-                    _showDeleteDialog(context);
+                    _showDeleteDialog(context, id, userprovider);
                   },
                   icon: Icon(Icons.delete, size: 20, color: Colors.red),
                 ),
@@ -319,7 +262,7 @@ class _UserPageState extends State<UserPage> {
     );
   }
 
-  void _makeCreateForm(BuildContext context) {
+  void _makeCreateForm(BuildContext context, userprovider) {
     var _nameController = TextEditingController();
     var _emailController = TextEditingController();
     showDialog(
@@ -343,6 +286,7 @@ class _UserPageState extends State<UserPage> {
                     TextFormField(
                       controller: _nameController,
                       keyboardType: TextInputType.text,
+                      onChanged: (value) => userprovider.changeName(value),
                       decoration: InputDecoration(
                         prefixIcon: Icon(Icons.person, size: 20),
                         label: Text("Name"),
@@ -360,6 +304,7 @@ class _UserPageState extends State<UserPage> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.text,
+                      onChanged: (value) => userprovider.changeEmail(value),
                       decoration: InputDecoration(
                         prefixIcon: Icon(Icons.email, size: 20),
 
@@ -374,6 +319,38 @@ class _UserPageState extends State<UserPage> {
                         focusedErrorBorder: _getFocusErrFBorder(),
                       ),
                     ),
+                    SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      value: userprovider.role,
+                      decoration: InputDecoration(
+                        label: const Text("Select Role"),
+                        labelStyle: TextStyle(
+                          color: NORMAL_COLOR,
+                          fontSize: 14.0,
+                        ),
+                        enabledBorder: _getBorder(),
+                        focusedBorder: _getFocusBorder(),
+                        errorBorder: _getErrBorder(),
+                        focusedErrorBorder: _getFocusErrFBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: "NORMAL",
+                          child: Text("Normal user"),
+                        ),
+                        DropdownMenuItem(
+                          value: "BOARD_MEMBER",
+                          child: Text("Board member"),
+                        ),
+                        DropdownMenuItem(
+                          value: "SPECIAL",
+                          child: Text("Special user"),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        userprovider.changeRole(value);
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -382,12 +359,20 @@ class _UserPageState extends State<UserPage> {
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.of(context).pop(); // dismiss dialog
+                Navigator.of(context).pop();
               },
               child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
             ),
             ElevatedButton(
-              onPressed: () {},
+              onPressed: () async {
+                bool success = await userprovider.register();
+                if (success) {
+                  Component.successToast(context, userprovider.msg);
+                } else {
+                  Component.errorToast(context, userprovider.error);
+                }
+                Navigator.of(context).pop();
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
                 shape: RoundedRectangleBorder(
@@ -402,9 +387,21 @@ class _UserPageState extends State<UserPage> {
     );
   }
 
-  void _makeEditForm(BuildContext context) {
+  void _makeEditForm(
+    BuildContext context,
+    String name,
+    String email,
+    String role,
+    String id,
+    userprovider,
+  ) {
     var _nameController = TextEditingController();
     var _emailController = TextEditingController();
+    var _roleController = TextEditingController();
+    _nameController.text = name;
+    _emailController.text = email;
+    _roleController.text = role;
+
     showDialog(
       context: context,
       barrierDismissible: true,
@@ -426,6 +423,7 @@ class _UserPageState extends State<UserPage> {
                     TextFormField(
                       controller: _nameController,
                       keyboardType: TextInputType.text,
+                      onChanged: (value) => userprovider.changeName(value),
                       decoration: InputDecoration(
                         prefixIcon: Icon(Icons.person, size: 20),
                         label: Text("Name"),
@@ -443,6 +441,7 @@ class _UserPageState extends State<UserPage> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.text,
+                      onChanged: (value) => userprovider.changeEmail(value),
                       decoration: InputDecoration(
                         prefixIcon: Icon(Icons.email, size: 20),
 
@@ -457,6 +456,39 @@ class _UserPageState extends State<UserPage> {
                         focusedErrorBorder: _getFocusErrFBorder(),
                       ),
                     ),
+                    SizedBox(height: 10),
+
+                    DropdownButtonFormField<String>(
+                      value: role,
+                      decoration: InputDecoration(
+                        label: const Text("Select Role"),
+                        labelStyle: TextStyle(
+                          color: NORMAL_COLOR,
+                          fontSize: 14.0,
+                        ),
+                        enabledBorder: _getBorder(),
+                        focusedBorder: _getFocusBorder(),
+                        errorBorder: _getErrBorder(),
+                        focusedErrorBorder: _getFocusErrFBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: "NORMAL",
+                          child: Text("Normal user"),
+                        ),
+                        DropdownMenuItem(
+                          value: "BOARD_MEMBER",
+                          child: Text("Board member"),
+                        ),
+                        DropdownMenuItem(
+                          value: "SPECIAL",
+                          child: Text("Special user"),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        _roleController.text = value!;
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -470,7 +502,21 @@ class _UserPageState extends State<UserPage> {
               child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
             ),
             ElevatedButton(
-              onPressed: () {},
+              onPressed: () async {
+                String json = jsonEncode({
+                  "id": id,
+                  "name": _nameController.text,
+                  "email": _emailController.text,
+                  "role": _roleController.text,
+                });
+                bool success = await userprovider.update(json);
+                if (success) {
+                  Component.successToast(context, userprovider.msg);
+                } else {
+                  Component.errorToast(context, userprovider.error);
+                }
+                Navigator.of(context).pop();
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
                 shape: RoundedRectangleBorder(
@@ -488,7 +534,7 @@ class _UserPageState extends State<UserPage> {
     );
   }
 
-  void _showDeleteDialog(BuildContext context) {
+  void _showDeleteDialog(BuildContext context, String id, userprovider) {
     showDialog(
       context: context,
       barrierDismissible: true, // tap outside to dismiss
@@ -516,8 +562,13 @@ class _UserPageState extends State<UserPage> {
               child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
             ),
             ElevatedButton(
-              onPressed: () {
-                // handle logout logic here
+              onPressed: () async {
+                bool success = await userprovider.drop(id);
+                if (success) {
+                  Component.successToast(context, userprovider.msg);
+                } else {
+                  Component.errorToast(context, userprovider.error);
+                }
                 Navigator.of(context).pop();
               },
               style: ElevatedButton.styleFrom(
