@@ -1,54 +1,105 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:voting_admin/helpers/ConnectionErrorWidget.dart';
 import 'package:voting_admin/helpers/Sidebar.dart';
 import 'package:voting_admin/helpers/TrianglePainter.dart';
+import 'package:voting_admin/models/Level.dart';
+import 'package:voting_admin/providers/ScoreProvider.dart';
+import 'package:voting_admin/utils/Component.dart';
 
 class ScorePage extends StatefulWidget {
-  const ScorePage({super.key});
+  final String id;
+  const ScorePage({required this.id, super.key});
 
   @override
   State<ScorePage> createState() => _ScorePageState();
 }
 
 class _ScorePageState extends State<ScorePage> {
+  late String currentId;
+
+  @override
+  void initState() {
+    super.initState();
+    currentId = widget.id;
+    fetchData(currentId);
+  }
+
+  @override
+  void didUpdateWidget(covariant ScorePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.id != widget.id) {
+      currentId = widget.id;
+      fetchData(currentId); //
+    }
+  }
+
+  void fetchData(String id) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<Scoreprovider>().getScore(widget.id);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     var mSize = MediaQuery.of(context).size;
+    Scoreprovider scoreprovider = Provider.of<Scoreprovider>(context);
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
-          child: Stack(
-            children: [
-              CustomPaint(painter: Trianglepainter(mSize)),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Sidebar.makeSidebar(context, mSize, 3),
-                  _makeRightContent(mSize),
-                ],
-              ),
-            ],
-          ),
+          child: scoreprovider.connErr
+              ? (scoreprovider.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : ConnectionErrorWidget(
+                        errorMessage: scoreprovider.error,
+                        onRetry: () async {
+                          context.go("/home");
+                        },
+                      ))
+              : scoreprovider.isLoading
+              ? Component.showLoading()
+              : Stack(
+                  children: [
+                    CustomPaint(painter: Trianglepainter(mSize)),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Sidebar.makeSidebar(context, mSize, 3),
+                        _makeRightContent(mSize, scoreprovider),
+                      ],
+                    ),
+                  ],
+                ),
         ),
       ),
     );
   }
 
-  _makeRightContent(mSize) {
+  _makeRightContent(mSize, scoreprovider) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        _makeNav(mSize),
+        _makeNav(
+          mSize,
+          (scoreprovider.votes != null && scoreprovider.votes!.isNotEmpty)
+              ? scoreprovider.votes![0].level
+              : "No Level",
+          scoreprovider,
+        ),
+
         SizedBox(height: 20),
 
         // Header Row
-        _makeTable(mSize),
+        _makeTable(mSize, scoreprovider),
       ],
     );
   }
 
-  _makeNav(mSize) {
+  _makeNav(mSize, String level, scoreprovider) {
     return Padding(
       padding: const EdgeInsets.only(left: 5, top: 80),
       child: Container(
@@ -56,8 +107,8 @@ class _ScorePageState extends State<ScorePage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              "JrCS Scoreboard",
+            Text(
+              "$level Scoreboard",
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
@@ -65,7 +116,21 @@ class _ScorePageState extends State<ScorePage> {
               ),
             ),
             ElevatedButton.icon(
-              onPressed: () {},
+              onPressed: () async {
+                if (scoreprovider.votes != null &&
+                    scoreprovider.votes!.isNotEmpty) {
+                  bool success = await scoreprovider.getScore(
+                    scoreprovider.votes![0].levelId,
+                  );
+                  if (success) {
+                    Component.successToast(context, "reloaded");
+                  } else {
+                    Component.errorToast(context, "reload fail!");
+                  }
+                } else {
+                  Component.errorToast(context, "No level to reload!");
+                }
+              },
               icon: const Icon(Icons.loop, size: 20),
               label: const Text("Refresh"),
               style: ElevatedButton.styleFrom(
@@ -87,7 +152,7 @@ class _ScorePageState extends State<ScorePage> {
     );
   } // Header cell widget
 
-  _makeTable(Size mSize) {
+  _makeTable(Size mSize, scoreprovider) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 50),
       child: ClipRRect(
@@ -106,15 +171,17 @@ class _ScorePageState extends State<ScorePage> {
             ),
             columnWidths: const {
               0: FlexColumnWidth(1.5), // Team Code
-              1: FlexColumnWidth(2.5), // Team Name
-              2: FlexColumnWidth(3), // Project Title
-              3: FlexColumnWidth(1), // Votes
-              4: FlexColumnWidth(1), // Marks
-              5: FlexColumnWidth(1), // Total
+              1: FlexColumnWidth(1.5), // Team Code
+              2: FlexColumnWidth(2.5), // Team Name
+              3: FlexColumnWidth(3), // Project Title
+              4: FlexColumnWidth(1), // Votes
+              5: FlexColumnWidth(1), // Marks
+              6: FlexColumnWidth(1), // Total
             },
             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
             children: [
               _buildHeaderRow([
+                "Rank",
                 "Team Code",
                 "Team Name",
                 "Project Title",
@@ -122,54 +189,43 @@ class _ScorePageState extends State<ScorePage> {
                 "Marks",
                 "Total",
               ]),
-              _buildDataRow([
-                "JrCS-01",
-                "Alpha guys",
-                "OJT management",
-                "15",
-                "80",
-                "75",
-              ]),
-              _buildDataRow([
-                "JrCS-02",
-                "Beta crew",
-                "Smart Voting",
-                "20",
-                "85",
-                "105",
-              ]),
-              _buildDataRow([
-                "JrCS-03",
-                "Gamma squad",
-                "E-Library",
-                "18",
-                "90",
-                "108",
-              ]),
-              _buildDataRow([
-                "JrCS-04",
-                "Delta team",
-                "AI Chatbot",
-                "25",
-                "88",
-                "113",
-              ]),
-              _buildDataRow([
-                "JrCS-04",
-                "Delta team",
-                "AI Chatbot",
-                "25",
-                "88",
-                "113",
-              ]),
-              _buildDataRow([
-                "JrCS-04",
-                "Delta team",
-                "AI Chatbot",
-                "25",
-                "88",
-                "113",
-              ]),
+              if (scoreprovider.votes != null &&
+                  scoreprovider.votes!.isNotEmpty)
+                ...scoreprovider.votes!.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final cont = entry.value;
+                  String rankText;
+                  switch (index) {
+                    case 0:
+                      rankText = "🥇 1st";
+                      break;
+                    case 1:
+                      rankText = "🥈 2nd";
+                      break;
+                    default:
+                      rankText = "${index + 1}";
+                  }
+
+                  return _buildDataRow([
+                    rankText,
+                    cont.code,
+                    cont.name,
+                    cont.title,
+                    cont.normalVote.toString(),
+                    cont.boardVote.toString(),
+                    cont.result.toString() + " %",
+                  ]);
+                }).toList()
+              else
+                _buildDataRow([
+                  "-",
+                  "-",
+                  "No votes available",
+                  "-",
+                  "-",
+                  "-",
+                  "-",
+                ]),
             ],
           ),
         ),
@@ -190,6 +246,7 @@ class _ScorePageState extends State<ScorePage> {
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
                   fontFamily: "AbeeZee",
+                  color: Colors.white,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -209,8 +266,14 @@ class _ScorePageState extends State<ScorePage> {
           padding: const EdgeInsets.all(15),
           child: Text(
             value,
-            style: const TextStyle(fontSize: 16),
+            style: TextStyle(
+              fontWeight: index == 0 || index == 6
+                  ? FontWeight.bold
+                  : FontWeight.normal,
+              fontSize: index == 0 || index == 6 ? 18 : 16,
+            ),
             overflow: TextOverflow.ellipsis,
+
             textAlign: index == 1 || index == 2
                 ? TextAlign.start
                 : TextAlign.center,

@@ -22,19 +22,24 @@ class Eventprovider extends ChangeNotifier {
   List<Level> get levels => _levels;
   List<User> get users => _users;
   final vary = new Vary();
-  Event? _event;
-  Event? get event => _event;
+  Event _event = Event.empty();
+  Event get event => _event;
   Future<void> retryAll() async {
     _connErr = false;
     _isLoading = true;
     notifyListeners();
     try {
-      final ok1 = await getAllLevel();
-      final ok2 = await getEvent();
+      await getAllLevel();
+      await getEvent();
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  changeLoading(bol) {
+    _isLoading = bol;
+    notifyListeners();
   }
 
   Future<bool> createLevel(json) async {
@@ -49,7 +54,7 @@ class Eventprovider extends ChangeNotifier {
       if (data["con"]) {
         _msg = data["msg"];
         isSuccess = true;
-        getAllLevel();
+        await getAllLevel();
       } else {
         _error = data["msg"];
       }
@@ -75,7 +80,7 @@ class Eventprovider extends ChangeNotifier {
       if (data["con"]) {
         _msg = data["msg"];
         isSuccess = true;
-        getAllLevel();
+        await getAllLevel();
       } else {
         _error = data["msg"];
       }
@@ -101,7 +106,7 @@ class Eventprovider extends ChangeNotifier {
       if (data["con"]) {
         _msg = data["msg"];
         isSuccess = true;
-        getAllLevel();
+        await getAllLevel();
       } else {
         _error = data["msg"];
       }
@@ -179,7 +184,7 @@ class Eventprovider extends ChangeNotifier {
       final data = jsonDecode(response.body);
       if (data["con"]) {
         _msg = data["msg"];
-        getEvent();
+        await getEvent();
         isSuccess = true;
       } else {
         _error = data["msg"];
@@ -206,7 +211,7 @@ class Eventprovider extends ChangeNotifier {
       if (data["con"]) {
         _msg = data["msg"];
         isSuccess = true;
-        getAllLevel();
+        await getAllLevel();
       } else {
         _error = data["msg"];
       }
@@ -232,7 +237,7 @@ class Eventprovider extends ChangeNotifier {
       if (data["con"]) {
         _msg = data["msg"];
         isSuccess = true;
-        getAllLevel();
+        await getAllLevel();
       } else {
         _error = data["msg"];
       }

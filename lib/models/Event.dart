@@ -1,9 +1,9 @@
 import 'package:intl/intl.dart';
 
 class Event {
-  final String id;
-  final double board_weight, user_weight;
-  final DateTime start_at, end_at;
+  String? id;
+  double? board_weight, user_weight;
+  DateTime? start_at, end_at;
 
   Event({
     required this.id,
@@ -31,6 +31,15 @@ class Event {
       user_weight: (json["user_weight"] as num).toDouble(),
       start_at: parseSafe(json["start_at"]),
       end_at: parseSafe(json["end_at"]),
+    );
+  }
+  static Event empty() {
+    return Event(
+      id: null,
+      board_weight: null,
+      user_weight: null,
+      start_at: null,
+      end_at: null,
     );
   }
 }

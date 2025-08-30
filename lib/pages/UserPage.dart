@@ -94,6 +94,7 @@ class _UserPageState extends State<UserPage> {
   }
 
   _makeNav(mSize, userprovider) {
+    var _searchController = TextEditingController();
     return Padding(
       padding: const EdgeInsets.only(left: 5, top: 30),
       child: Container(
@@ -107,6 +108,60 @@ class _UserPageState extends State<UserPage> {
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
                 fontFamily: "Title",
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0f172a), Color(0xFF1e293b)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black38,
+                    blurRadius: 10,
+                    offset: Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: SizedBox(
+                width: 200,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          hintText: "Search...",
+                          hintStyle: TextStyle(color: Colors.white54),
+                          border: InputBorder.none,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        backgroundColor: Colors.blueAccent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        elevation: 6,
+                      ),
+                      onPressed: () async {
+                        await userprovider.searchUser(_searchController.text);
+                      },
+                      child: const Icon(Icons.search, color: Colors.white),
+                    ),
+                  ],
+                ),
               ),
             ),
             ElevatedButton.icon(
@@ -303,7 +358,7 @@ class _UserPageState extends State<UserPage> {
                     SizedBox(height: 10),
                     TextFormField(
                       controller: _emailController,
-                      keyboardType: TextInputType.text,
+                      keyboardType: TextInputType.emailAddress,
                       onChanged: (value) => userprovider.changeEmail(value),
                       decoration: InputDecoration(
                         prefixIcon: Icon(Icons.email, size: 20),
@@ -440,7 +495,7 @@ class _UserPageState extends State<UserPage> {
                     SizedBox(height: 10),
                     TextFormField(
                       controller: _emailController,
-                      keyboardType: TextInputType.text,
+                      keyboardType: TextInputType.emailAddress,
                       onChanged: (value) => userprovider.changeEmail(value),
                       decoration: InputDecoration(
                         prefixIcon: Icon(Icons.email, size: 20),

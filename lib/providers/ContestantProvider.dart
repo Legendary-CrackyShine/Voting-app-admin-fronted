@@ -74,7 +74,7 @@ class Contestantprovider extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     bool isSuccess = false;
-    final uri = Uri.parse("$API_URL/cont/plain");
+    final uri = Uri.parse("$API_URL/cont");
     final headers = await vary.getHeaders();
     try {
       final response = await http.patch(uri, body: json, headers: headers);
@@ -93,5 +93,35 @@ class Contestantprovider extends ChangeNotifier {
       notifyListeners();
     }
     return isSuccess;
+  }
+
+  Future<bool> create(json) async {
+    _isLoading = true;
+    notifyListeners();
+    bool isSuccess = false;
+    final uri = Uri.parse("$API_URL/cont");
+    final headers = await vary.getHeaders();
+    try {
+      final response = await http.post(uri, body: json, headers: headers);
+      final data = jsonDecode(response.body);
+      if (data["con"]) {
+        _msg = data["msg"];
+        isSuccess = true;
+      } else {
+        _error = data["msg"];
+      }
+    } catch (e) {
+      _connErr = true;
+      notifyListeners();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+    return isSuccess;
+  }
+
+  changeLoading(bol) {
+    _isLoading = bol;
+    notifyListeners();
   }
 }

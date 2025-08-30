@@ -373,7 +373,12 @@ class _HomePageState extends State<HomePage> {
                       IconButton(
                         onPressed: () async {
                           await eventprovider.getBoardUser(level.id);
-                          _addUserForm(context, level.id, eventprovider);
+                          _addUserForm(
+                            context,
+                            level.id,
+                            level.name,
+                            eventprovider,
+                          );
                         },
                         icon: Icon(Icons.add, color: Colors.green),
                       ),
@@ -411,7 +416,6 @@ class _HomePageState extends State<HomePage> {
                     ),
                     child: _buildUser(
                       user.name,
-                      user.email,
                       user.id,
                       level.id,
                       eventprovider,
@@ -426,12 +430,11 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  _buildUser(name, email, id, lvlId, eventprovider) {
+  _buildUser(name, id, lvlId, eventprovider) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(name),
-        Text(email),
         IconButton(
           onPressed: () async {
             final json = jsonEncode({"lvlId": lvlId, "userId": id});
@@ -537,7 +540,7 @@ class _HomePageState extends State<HomePage> {
                               showTitleActions: true,
                               onConfirm: (date) {
                                 setState(() {
-                                  _startTime = date;
+                                  _startTime = date.toUtc();
                                 });
                               },
                               currentTime: DateTime.now(),
@@ -563,7 +566,7 @@ class _HomePageState extends State<HomePage> {
                               showTitleActions: true,
                               onConfirm: (date) {
                                 setState(() {
-                                  _endTime = date;
+                                  _endTime = date.toUtc();
                                 });
                               },
                               currentTime: DateTime.now(),
@@ -587,19 +590,18 @@ class _HomePageState extends State<HomePage> {
                 ),
                 ElevatedButton(
                   onPressed: () async {
+                    Navigator.of(context).pop();
                     final json = jsonEncode({
                       "board_weight": _boardWeightController.text,
                       "user_weight": _userWeightController.text,
-                      "start_at": _startTime.toString(),
-                      "end_at": _endTime.toString(),
+                      "start_at": _startTime?.toIso8601String(),
+                      "end_at": _endTime?.toIso8601String(),
                     });
                     bool success = await eventprovider.editEvent(json);
                     if (success) {
                       Component.successToast(context, eventprovider.msg);
-                      Navigator.of(context).pop();
                     } else {
                       Component.errorToast(context, eventprovider.error);
-                      Navigator.of(context).pop();
                     }
                   },
                   style: ElevatedButton.styleFrom(
@@ -675,14 +677,13 @@ class _HomePageState extends State<HomePage> {
                 ),
                 ElevatedButton(
                   onPressed: () async {
+                    Navigator.of(context).pop();
                     var json = jsonEncode({"name": _nameController.text});
                     bool success = await eventprovider.createLevel(json);
                     if (success) {
                       Component.successToast(context, eventprovider.msg);
-                      Navigator.of(context).pop();
                     } else {
                       Component.errorToast(context, eventprovider.error);
-                      Navigator.of(context).pop();
                     }
                   },
                   style: ElevatedButton.styleFrom(
@@ -704,7 +705,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _addUserForm(BuildContext context, lvlId, eventprovider) {
+  void _addUserForm(BuildContext context, lvlId, lvlName, eventprovider) {
     final Set<String> selectedUserIds = {}; // stores selected items
 
     showDialog(
@@ -717,7 +718,7 @@ class _HomePageState extends State<HomePage> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
-              title: const Text("Add User To JrCS"),
+              title: Text("Add User To $lvlName"),
               content: SizedBox(
                 width: 300,
                 child: Form(
@@ -761,6 +762,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 ElevatedButton(
                   onPressed: () async {
+                    Navigator.of(context).pop();
                     final json = jsonEncode({
                       "lvlId": lvlId,
                       "userIds": selectedUserIds.toList(), // List<String>
@@ -768,10 +770,8 @@ class _HomePageState extends State<HomePage> {
                     bool success = await eventprovider.addUsersToEvent(json);
                     if (success) {
                       Component.successToast(context, eventprovider.msg);
-                      Navigator.of(context).pop();
                     } else {
                       Component.errorToast(context, eventprovider.error);
-                      Navigator.of(context).pop();
                     }
                   },
                   style: ElevatedButton.styleFrom(
@@ -848,14 +848,13 @@ class _HomePageState extends State<HomePage> {
                 ),
                 ElevatedButton(
                   onPressed: () async {
+                    Navigator.of(context).pop();
                     final json = jsonEncode({"name": _nameController.text});
                     bool success = await eventprovider.editLevel(id, json);
                     if (success) {
                       Component.successToast(context, eventprovider.msg);
-                      Navigator.of(context).pop();
                     } else {
                       Component.errorToast(context, eventprovider.error);
-                      Navigator.of(context).pop();
                     }
                   },
                   style: ElevatedButton.styleFrom(
@@ -906,13 +905,12 @@ class _HomePageState extends State<HomePage> {
             ),
             ElevatedButton(
               onPressed: () async {
+                Navigator.of(context).pop();
                 bool success = await eventprovider.dropLevel(id);
                 if (success) {
                   Component.successToast(context, eventprovider.msg);
-                  Navigator.of(context).pop();
                 } else {
                   Component.errorToast(context, eventprovider.error);
-                  Navigator.of(context).pop();
                 }
               },
               style: ElevatedButton.styleFrom(

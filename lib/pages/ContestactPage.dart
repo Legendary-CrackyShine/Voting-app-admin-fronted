@@ -88,7 +88,7 @@ class _ContestactPageState extends State<ContestactPage> {
                           await eventprovider.retryAll();
                         },
                       ))
-              : contprovider.isLoading
+              : contprovider.isLoading || eventprovider.isLoading
               ? Component.showLoading()
               : Stack(
                   children: [
@@ -115,7 +115,7 @@ class _ContestactPageState extends State<ContestactPage> {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _makeNav(mSize, eventprovider),
+          _makeNav(mSize, contprovider, eventprovider),
           ...eventprovider.levels.asMap().entries.map((entry) {
             final level = entry.value;
             return _makeContGrid(level.contestant, contprovider, eventprovider);
@@ -148,6 +148,7 @@ class _ContestactPageState extends State<ContestactPage> {
               colors[index % colors.length][1],
               colors[index % colors.length][2],
               eventprovider,
+              contestant.status,
             ),
           );
         },
@@ -165,6 +166,7 @@ class _ContestactPageState extends State<ContestactPage> {
     startColor,
     endColor,
     eventprovider,
+    status,
   ) {
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -190,8 +192,33 @@ class _ContestactPageState extends State<ContestactPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       _buildBadge(code, badgeColor),
+                      if (status == 1 || status == 2)
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.emoji_events_outlined,
+                              color: Colors.yellow,
+                            ),
+                            (status == 1)
+                                ? Text(
+                                    "1st",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  )
+                                : Text(
+                                    "2nd",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                          ],
+                        ),
+
                       Text(
-                        "TEAM - " + name,
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13,
                           color: Colors.black,
@@ -203,11 +230,12 @@ class _ContestactPageState extends State<ContestactPage> {
 
                   const SizedBox(height: 20),
 
-                  // Task title
                   Text(
-                    "TITLE - " + title,
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: Colors.black87,
                     ),
@@ -267,7 +295,7 @@ class _ContestactPageState extends State<ContestactPage> {
     );
   }
 
-  _makeNav(mSize, eventprovider) {
+  _makeNav(mSize, contprovider, eventprovider) {
     return Padding(
       padding: const EdgeInsets.only(left: 5, top: 20),
       child: Container(
@@ -285,7 +313,7 @@ class _ContestactPageState extends State<ContestactPage> {
             ),
             ElevatedButton.icon(
               onPressed: () {
-                _makeCreateForm(context, eventprovider);
+                _makeCreateForm(context, contprovider, eventprovider);
               },
               icon: const Icon(Icons.add, size: 20),
               label: const Text("Create"),
@@ -496,14 +524,14 @@ class _ContestactPageState extends State<ContestactPage> {
     );
   }
 
-  void _makeCreateForm(BuildContext context, eventprovider) {
+  void _makeCreateForm(BuildContext context, contprovider, eventprovider) {
     var _nameController = TextEditingController();
     var _codeController = TextEditingController();
     var _titleController = TextEditingController();
     var _objectiveController = TextEditingController();
     var _descController = TextEditingController();
+    var _imageController = TextEditingController();
     String? _selectedOption; // for dropdown value
-    var images;
     showDialog(
       context: context,
       barrierDismissible: true,
@@ -639,25 +667,19 @@ class _ContestactPageState extends State<ContestactPage> {
                       ),
                     ),
                     SizedBox(height: 10),
-
-                    ElevatedButton.icon(
-                      onPressed: () async {
-                        ImagePicker picker = new ImagePicker();
-                        images = await picker.pickMultiImage();
-                      },
-                      icon: const Icon(Icons.collections, size: 20),
-                      label: Text("Add images"),
-                      style: ElevatedButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8.0),
+                    TextFormField(
+                      controller: _imageController,
+                      keyboardType: TextInputType.text,
+                      decoration: InputDecoration(
+                        label: Text("Images"),
+                        labelStyle: TextStyle(
+                          color: NORMAL_COLOR,
+                          fontSize: 14.0,
                         ),
-                        backgroundColor: Colors.greenAccent,
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 18,
-                        ),
-                        textStyle: const TextStyle(fontSize: 16),
+                        enabledBorder: _getBorder(),
+                        focusedBorder: _getFocusBorder(),
+                        errorBorder: _getErrBorder(),
+                        focusedErrorBorder: _getFocusErrFBorder(),
                       ),
                     ),
                   ],
@@ -674,6 +696,7 @@ class _ContestactPageState extends State<ContestactPage> {
             ),
             ElevatedButton(
               onPressed: () async {
+                Navigator.of(context).pop();
                 if (_selectedOption == null || _nameController.text.isEmpty) {
                   Component.errorToast(
                     context,
@@ -681,37 +704,24 @@ class _ContestactPageState extends State<ContestactPage> {
                   );
                   return;
                 }
-                Vary vary = new Vary();
-                var token = await vary.getToken();
-                final uri = Uri.parse("$API_URL/cont");
-                var request = await http.MultipartRequest("POST", uri);
-                request.fields["name"] = _nameController.text;
-                request.fields["code"] = _codeController.text;
-                request.fields["title"] = _titleController.text;
-                request.fields["objective"] = _objectiveController.text;
-                request.fields["desc"] = _descController.text;
-                request.fields["level"] = _selectedOption!;
-                if (images != null && images.isNotEmpty) {
-                  for (var img in images) {
-                    request.files.add(
-                      await http.MultipartFile.fromPath("files", img.path),
-                    );
-                  }
-                }
-                request.headers["authorization"] = "Bearer $token";
-                var response = await request.send();
-                var responded = await http.Response.fromStream(response);
-                var data = jsonDecode(responded.body);
-                if (data["con"]) {
+                final json = jsonEncode({
+                  "name": _nameController.text,
+                  "code": _codeController.text,
+                  "title": _titleController.text,
+                  "objective": _objectiveController.text,
+                  "desc": _descController.text,
+                  "images": _imageController.text,
+                  "level": _selectedOption!,
+                });
+                bool success = await contprovider.create(json);
+                if (success) {
                   await eventprovider.getAllLevel();
                   Component.successToast(
                     context,
                     "Contestant successfully created",
                   );
-                  Navigator.of(context).pop();
                 } else {
-                  Component.errorToast(context, eventprovider.error);
-                  Navigator.of(context).pop();
+                  Component.errorToast(context, "Contestant creation fail!");
                 }
               },
               style: ElevatedButton.styleFrom(
@@ -734,13 +744,16 @@ class _ContestactPageState extends State<ContestactPage> {
     var _titleController = TextEditingController();
     var _objectiveController = TextEditingController();
     var _descController = TextEditingController();
+    var _imageController = TextEditingController();
     _nameController.text = contprovider.cont.name;
     _codeController.text = contprovider.cont.code;
     _titleController.text = contprovider.cont.title;
     String obj = contprovider.cont.objective.join(',');
     _objectiveController.text = obj;
+    String img = contprovider.cont.images.join(',');
+    _imageController.text = img;
     _descController.text = contprovider.cont.desc;
-    var images;
+    int? _selectedOption; // nullable
 
     showDialog(
       context: context,
@@ -845,24 +858,42 @@ class _ContestactPageState extends State<ContestactPage> {
                     ),
                     SizedBox(height: 10),
 
-                    ElevatedButton.icon(
-                      onPressed: () async {
-                        ImagePicker picker = new ImagePicker();
-                        images = await picker.pickMultiImage();
+                    DropdownButtonFormField<int>(
+                      value: _selectedOption,
+                      decoration: InputDecoration(
+                        label: const Text("Select Winner"),
+                        labelStyle: TextStyle(
+                          color: NORMAL_COLOR,
+                          fontSize: 14.0,
+                        ),
+                        enabledBorder: _getBorder(),
+                        focusedBorder: _getFocusBorder(),
+                        errorBorder: _getErrBorder(),
+                        focusedErrorBorder: _getFocusErrFBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 0, child: Text("Ongoing")),
+                        DropdownMenuItem(value: 1, child: Text("1st Winner")),
+                        DropdownMenuItem(value: 2, child: Text("2nd Winner")),
+                      ],
+                      onChanged: (value) {
+                        _selectedOption = value!;
                       },
-                      icon: const Icon(Icons.collections, size: 20),
-                      label: Text("Add images"),
-                      style: ElevatedButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8.0),
+                    ),
+                    SizedBox(height: 10),
+                    TextFormField(
+                      controller: _imageController,
+                      keyboardType: TextInputType.text,
+                      decoration: InputDecoration(
+                        label: Text("Images"),
+                        labelStyle: TextStyle(
+                          color: NORMAL_COLOR,
+                          fontSize: 14.0,
                         ),
-                        backgroundColor: Colors.greenAccent,
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 18,
-                        ),
-                        textStyle: const TextStyle(fontSize: 16),
+                        enabledBorder: _getBorder(),
+                        focusedBorder: _getFocusBorder(),
+                        errorBorder: _getErrBorder(),
+                        focusedErrorBorder: _getFocusErrFBorder(),
                       ),
                     ),
                   ],
@@ -879,60 +910,26 @@ class _ContestactPageState extends State<ContestactPage> {
             ),
             ElevatedButton(
               onPressed: () async {
-                if (images == null) {
-                  var json = jsonEncode({
-                    "id": contprovider.cont.id,
-                    "name": _nameController.text,
-                    "code": _codeController.text,
-                    "title": _titleController.text,
-                    "objective": _objectiveController.text,
-                    "desc": _descController.text,
-                  });
-                  bool success = await contprovider.update(json);
-                  if (success) {
-                    await eventprovider.getAllLevel();
-                    Component.successToast(
-                      context,
-                      "Contestant successfully updated",
-                    );
-                    Navigator.of(context).pop();
-                  } else {
-                    Component.errorToast(context, "Contestant edition fail");
-                    Navigator.of(context).pop();
-                  }
+                Navigator.of(context).pop();
+                var json = jsonEncode({
+                  "id": contprovider.cont.id,
+                  "name": _nameController.text,
+                  "code": _codeController.text,
+                  "title": _titleController.text,
+                  "objective": _objectiveController.text,
+                  "desc": _descController.text,
+                  "images": _imageController.text,
+                  "status": _selectedOption,
+                });
+                bool success = await contprovider.update(json);
+                if (success) {
+                  await eventprovider.getAllLevel();
+                  Component.successToast(
+                    context,
+                    "Contestant successfully updated",
+                  );
                 } else {
-                  Vary vary = new Vary();
-                  var token = await vary.getToken();
-                  final uri = Uri.parse("$API_URL/cont");
-                  var request = await http.MultipartRequest("PATCH", uri);
-                  request.fields["id"] = contprovider.cont.id;
-                  request.fields["name"] = _nameController.text;
-                  request.fields["code"] = _codeController.text;
-                  request.fields["title"] = _titleController.text;
-                  request.fields["objective"] = _objectiveController.text;
-                  request.fields["desc"] = _descController.text;
-                  if (images != null && images.isNotEmpty) {
-                    for (var img in images) {
-                      request.files.add(
-                        await http.MultipartFile.fromPath("files", img.path),
-                      );
-                    }
-                  }
-                  request.headers["authorization"] = "Bearer $token";
-                  var response = await request.send();
-                  var responded = await http.Response.fromStream(response);
-                  var data = jsonDecode(responded.body);
-                  if (data["con"]) {
-                    await eventprovider.getAllLevel();
-                    Component.successToast(
-                      context,
-                      "Contestant successfully updated",
-                    );
-                    Navigator.of(context).pop();
-                  } else {
-                    Component.errorToast(context, "Contestant edition fail");
-                    Navigator.of(context).pop();
-                  }
+                  Component.errorToast(context, "Contestant edition fail");
                 }
               },
 
@@ -1012,14 +1009,13 @@ class _ContestactPageState extends State<ContestactPage> {
             ),
             ElevatedButton(
               onPressed: () async {
+                Navigator.of(context).pop();
                 bool success = await contprovider.drop(id);
                 if (success) {
                   await eventprovider.getAllLevel();
                   Component.successToast(context, "Contestant deleted");
-                  Navigator.of(context).pop();
                 } else {
                   Component.errorToast(context, "Contestant deletion fail");
-                  Navigator.of(context).pop();
                 }
               },
               style: ElevatedButton.styleFrom(

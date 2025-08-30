@@ -235,6 +235,36 @@ class Userprovider extends ChangeNotifier {
     return isSuccess;
   }
 
+  Future<bool> searchUser(query) async {
+    _isLoading = true;
+    notifyListeners();
+    bool isSuccess = false;
+    var json = jsonEncode({"query": query});
+    final uri = Uri.parse("$API_URL/search/$currPage");
+    final headers = await vary.getHeaders();
+    try {
+      final response = await http.post(uri, body: json, headers: headers);
+      final data = jsonDecode(response.body);
+      if (data["con"]) {
+        var lisy = data["result"]["users"] as List;
+        _users = lisy.map((e) => User.fromJson(e)).toList();
+        _currPage = data["result"]["currentPage"];
+
+        _totalPages = data["result"]["totalPages"] ?? 1;
+        isSuccess = true;
+      } else {
+        _error = data["msg"];
+      }
+    } catch (e) {
+      _connErr = true;
+      notifyListeners();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+    return isSuccess;
+  }
+
   changeCurrPage(page) {
     _currPage = page;
   }

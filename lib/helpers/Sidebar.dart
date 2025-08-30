@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:voting_admin/providers/EventProvider.dart';
+import 'package:voting_admin/providers/ScoreProvider.dart';
 import 'package:voting_admin/utils/Consts.dart';
 import 'package:voting_admin/utils/Vary.dart';
 
 class Sidebar {
   static makeSidebar(BuildContext context, mSize, active) {
+    Scoreprovider scoreprovider = Provider.of<Scoreprovider>(context);
+    Eventprovider eventprovider = Provider.of<Eventprovider>(context);
     return Column(
       children: [
         Container(
@@ -84,19 +89,19 @@ class Sidebar {
                   context,
                   "Event & Level",
                   "/home",
-                  (active == 0) ? true : false,
+                  isActive: (active == 0) ? true : false,
                 ),
                 _makeItem(
                   context,
                   "Contestant",
                   "/cont",
-                  (active == 1) ? true : false,
+                  isActive: (active == 1) ? true : false,
                 ),
                 _makeItem(
                   context,
                   "User",
                   "/user",
-                  (active == 2) ? true : false,
+                  isActive: (active == 2) ? true : false,
                 ),
               ],
             ),
@@ -125,30 +130,17 @@ class Sidebar {
                   ),
                 ),
                 SizedBox(height: 5),
-                _makeItem(
-                  context,
-                  "JrCS",
-                  "/score",
-                  (active == 3) ? true : false,
-                ),
-                _makeItem(
-                  context,
-                  "JrCT",
-                  "/score",
-                  (active == 4) ? true : false,
-                ),
-                _makeItem(
-                  context,
-                  "SrCS",
-                  "/score",
-                  (active == 5) ? true : false,
-                ),
-                _makeItem(
-                  context,
-                  "SrCT",
-                  "/score",
-                  (active == 6) ? true : false,
-                ),
+                ...eventprovider.levels.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final level = entry.value;
+                  return _makeItem(
+                    context,
+                    level.name,
+                    "/score/${level.id}",
+                    isActive: scoreprovider.currIndex == index,
+                    index: index,
+                  );
+                }),
               ],
             ),
           ),
@@ -273,11 +265,23 @@ void _showLogoutDialog(BuildContext context) {
   );
 }
 
-_makeItem(BuildContext context, title, link, isActive) {
+_makeItem(
+  BuildContext context,
+  title,
+  link, {
+  bool isActive = false,
+  int? index,
+}) {
+  Scoreprovider scoreprovider = Provider.of<Scoreprovider>(context);
   return MouseRegion(
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
       onTap: () {
+        if (index != null) {
+          scoreprovider.changeCurrIndex(index);
+        } else {
+          scoreprovider.changeCurrIndex(10);
+        }
         context.go(link);
       },
       child: Container(
